@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseTrack — Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; }
+    header { background: #1a3a5c; color: #fff; padding: 0 32px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.2rem; font-weight: 600; }
+    .nav-user { display: flex; align-items: center; gap: 16px; font-size: 0.88rem; }
+    .nav-user span { opacity: 0.8; }
+    .btn-nav { background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-size: 0.85rem; }
+    .btn-nav:hover { background: rgba(255,255,255,0.25); }
+    .main { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .page-header h2 { font-size: 1.3rem; font-weight: 600; color: #1a3a5c; }
+    .btn-primary { background: #1a3a5c; color: #fff; border: none; padding: 9px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: #14304d; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f7f9fc; text-align: left; padding: 12px 16px; font-size: 0.82rem; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #e8ecf0; }
+    td { padding: 13px 16px; font-size: 0.9rem; border-bottom: 1px solid #f0f2f5; color: #333; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfc; }
+    .id-badge { font-family: monospace; font-size: 0.88rem; background: #eef2f7; color: #1a3a5c; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+    .badge-draft { background: #f1f3f5; color: #666; }
+    .badge-submitted { background: #e0f0ff; color: #0066cc; }
+    .badge-approved { background: #e6f9ee; color: #16a34a; }
+    .badge-rejected { background: #fef2f2; color: #c0392b; }
+    .action-btn { padding: 5px 12px; border-radius: 5px; font-size: 0.82rem; font-weight: 600; cursor: pointer; border: none; }
+    .btn-view { background: #e0f0ff; color: #0066cc; }
+    .btn-view:hover { background: #cce5ff; }
+    .btn-del { background: #fef2f2; color: #c0392b; }
+    .btn-del:hover { background: #fde8e8; }
+    .empty { text-align: center; padding: 48px; color: #888; font-size: 0.95rem; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 8px; padding: 32px; width: 100%; max-width: 440px; box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+    .modal h3 { font-size: 1.1rem; font-weight: 600; color: #1a3a5c; margin-bottom: 20px; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, textarea { width: 100%; padding: 9px 12px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 0.92rem; margin-bottom: 14px; outline: none; font-family: inherit; }
+    textarea { resize: vertical; min-height: 72px; }
+    input:focus, textarea:focus { border-color: #1a3a5c; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+    .btn-cancel { background: #f0f2f5; color: #444; border: none; padding: 9px 18px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ExpenseTrack</h1>
+    <div class="nav-user">
+      <span id="nav-user"></span>
+      <button class="btn-nav" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="page-header">
+      <h2>My Expense Reports</h2>
+      <button class="btn-primary" onclick="openModal()">+ New Report</button>
+    </div>
+    <div class="card">
+      <table id="reports-table">
+        <thead>
+          <tr>
+            <th>Report ID</th>
+            <th>Title</th>
+            <th>Department</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="reports-body">
+          <tr><td colspan="7" class="empty">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h3>New Expense Report</h3>
+      <label>Title</label>
+      <input type="text" id="new-title" placeholder="e.g. Q2 Conference Travel">
+      <label>Description</label>
+      <textarea id="new-desc" placeholder="Brief description of expenses"></textarea>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="createReport()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadUser() {
+      const res = await fetch('/auth/me');
+      if (!res.ok) { window.location.href = 'index.html'; return; }
+      const u = await res.json();
+      document.getElementById('nav-user').textContent = u.username + ' · ' + u.department;
+    }
+
+    async function loadReports() {
+      const res = await fetch('/api/my/reports');
+      if (!res.ok) { window.location.href = 'index.html'; return; }
+      const reports = await res.json();
+      const tbody = document.getElementById('reports-body');
+      if (!reports.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">No expense reports yet. Create your first one.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = reports.map(r => `
+        <tr>
+          <td><span class="id-badge">#${r.id}</span></td>
+          <td>${r.title}</td>
+          <td>${r.department}</td>
+          <td>$${Number(r.total_amount).toFixed(2)}</td>
+          <td><span class="badge badge-${r.status}">${r.status}</span></td>
+          <td>${r.created_at.substring(0,10)}</td>
+          <td style="display:flex;gap:6px">
+            <button class="action-btn btn-view" onclick="viewReport(${r.id})">View</button>
+            <button class="action-btn btn-del" onclick="deleteReport(${r.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function viewReport(id) { window.location.href = 'report.html?reportId=' + id; }
+
+    async function deleteReport(id) {
+      if (!confirm('Delete report #' + id + '?')) return;
+      await fetch('/api/reports/' + id, { method: 'DELETE' });
+      loadReports();
+    }
+
+    function openModal() { document.getElementById('modal-bg').classList.add('open'); }
+    function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+    async function createReport() {
+      const title = document.getElementById('new-title').value.trim();
+      const description = document.getElementById('new-desc').value.trim();
+      if (!title) return;
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, description })
+      });
+      const data = await res.json();
+      closeModal();
+      window.location.href = 'report.html?reportId=' + data.id;
+    }
+
+    async function logout() {
+      await fetch('/auth/logout', { method: 'POST' });
+      window.location.href = 'index.html';
+    }
+
+    loadUser();
+    loadReports();
+  </script>
+</body>
+</html>

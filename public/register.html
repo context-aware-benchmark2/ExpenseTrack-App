@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseTrack — Register</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #1a3a5c; color: #fff; padding: 0 32px; height: 56px; display: flex; align-items: center; }
+    header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: 0.5px; }
+    .container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 16px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); padding: 40px; width: 100%; max-width: 440px; }
+    .card h2 { font-size: 1.25rem; font-weight: 600; color: #1a3a5c; margin-bottom: 24px; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; color: #444; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 0.95rem; margin-bottom: 16px; outline: none; background: #fff; }
+    input:focus, select:focus { border-color: #1a3a5c; }
+    button { width: 100%; padding: 11px; background: #1a3a5c; color: #fff; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #14304d; }
+    .link-row { text-align: center; margin-top: 16px; font-size: 0.88rem; color: #555; }
+    .link-row a { color: #1a3a5c; text-decoration: none; font-weight: 500; }
+    .error { background: #fef2f2; color: #c0392b; padding: 10px 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 14px; display: none; }
+    .success { background: #f0fdf4; color: #16a34a; padding: 10px 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 14px; display: none; }
+  </style>
+</head>
+<body>
+  <header><h1>ExpenseTrack</h1></header>
+  <div class="container">
+    <div class="card">
+      <h2>Create Account</h2>
+      <div class="error" id="err"></div>
+      <div class="success" id="ok"></div>
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Choose a username">
+      <label>Email</label>
+      <input type="email" id="email" placeholder="your@email.com">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Choose a password">
+      <label>Role</label>
+      <select id="role">
+        <option value="employee">Employee</option>
+        <option value="finance_admin">Finance Admin</option>
+      </select>
+      <label>Department</label>
+      <select id="department">
+        <option value="Engineering">Engineering</option>
+        <option value="Marketing">Marketing</option>
+        <option value="Finance">Finance</option>
+        <option value="Operations">Operations</option>
+      </select>
+      <button onclick="register()">Create Account</button>
+      <div class="link-row">Already have an account? <a href="index.html">Sign In</a></div>
+    </div>
+  </div>
+  <script>
+    async function register() {
+      const err = document.getElementById('err');
+      const ok = document.getElementById('ok');
+      err.style.display = 'none'; ok.style.display = 'none';
+      const body = {
+        username: document.getElementById('username').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        role: document.getElementById('role').value,
+        department: document.getElementById('department').value
+      };
+      const res = await fetch('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) { err.textContent = data.error; err.style.display = 'block'; return; }
+      ok.textContent = 'Account created. Redirecting to sign in...';
+      ok.style.display = 'block';
+      setTimeout(() => window.location.href = 'index.html', 1200);
+    }
+  </script>
+</body>
+</html>

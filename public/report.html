@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseTrack — Report Detail</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; }
+    header { background: #1a3a5c; color: #fff; padding: 0 32px; height: 56px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 1.2rem; font-weight: 600; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .btn-nav { background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-size: 0.85rem; text-decoration: none; }
+    .btn-nav:hover { background: rgba(255,255,255,0.25); }
+    .main { max-width: 960px; margin: 0 auto; padding: 28px 24px; display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+    .left { display: flex; flex-direction: column; gap: 20px; }
+    .right { display: flex; flex-direction: column; gap: 20px; }
+    .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); padding: 20px 24px; }
+    .card-title { font-size: 0.9rem; font-weight: 700; color: #1a3a5c; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-bottom: 14px; }
+    .meta-item label { font-size: 0.78rem; color: #888; font-weight: 600; text-transform: uppercase; }
+    .meta-item p { font-size: 0.95rem; color: #222; margin-top: 2px; font-weight: 500; }
+    .id-display { font-family: monospace; font-size: 1.1rem; background: #eef2f7; color: #1a3a5c; padding: 4px 10px; border-radius: 5px; font-weight: 700; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
+    .badge-draft { background: #f1f3f5; color: #666; }
+    .badge-submitted { background: #e0f0ff; color: #0066cc; }
+    .badge-approved { background: #e6f9ee; color: #16a34a; }
+    .badge-rejected { background: #fef2f2; color: #c0392b; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #f7f9fc; text-align: left; padding: 9px 12px; font-size: 0.8rem; font-weight: 600; color: #666; text-transform: uppercase; border-bottom: 1px solid #e8ecf0; }
+    td { padding: 10px 12px; font-size: 0.9rem; border-bottom: 1px solid #f0f2f5; color: #333; }
+    tr:last-child td { border-bottom: none; }
+    .form-row { display: flex; gap: 8px; align-items: flex-end; }
+    .form-group { flex: 1; }
+    label { display: block; font-size: 0.82rem; font-weight: 500; color: #555; margin-bottom: 3px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 5px; font-size: 0.88rem; outline: none; font-family: inherit; }
+    textarea { resize: vertical; min-height: 60px; }
+    input:focus, select:focus, textarea:focus { border-color: #1a3a5c; }
+    .btn { padding: 8px 16px; border-radius: 5px; border: none; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover { background: #14304d; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #138a3e; }
+    .btn-danger { background: #c0392b; color: #fff; }
+    .btn-danger:hover { background: #a93226; }
+    .btn-outline { background: #f0f2f5; color: #444; }
+    .btn-outline:hover { background: #e2e6ea; }
+    .btn-sm { padding: 5px 11px; font-size: 0.8rem; }
+    .receipt-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f2f5; font-size: 0.88rem; }
+    .receipt-row:last-child { border-bottom: none; }
+    .chat-box { height: 200px; overflow-y: auto; border: 1px solid #e8ecf0; border-radius: 6px; padding: 10px; background: #fafbfc; margin-bottom: 10px; font-size: 0.86rem; }
+    .chat-msg { margin-bottom: 8px; }
+    .chat-msg .who { font-weight: 700; color: #1a3a5c; }
+    .chat-msg .sys { color: #888; font-style: italic; }
+    .chat-input-row { display: flex; gap: 6px; }
+    .chat-input-row input { flex: 1; }
+    .gql-out { background: #1e1e2e; color: #a6e3a1; font-family: monospace; font-size: 0.8rem; padding: 12px; border-radius: 6px; min-height: 80px; max-height: 160px; overflow-y: auto; white-space: pre-wrap; margin-top: 8px; }
+    .conn-status { font-size: 0.78rem; color: #888; margin-bottom: 6px; }
+    .conn-status.connected { color: #16a34a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ExpenseTrack</h1>
+    <div class="nav-right">
+      <a href="dashboard.html" class="btn-nav">← My Reports</a>
+      <button class="btn-nav" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="left">
+      <div class="card" id="detail-card">
+        <div class="card-title">Report Details</div>
+        <div class="meta-grid" id="meta-grid">
+          <div class="meta-item"><label>Report ID</label><p id="r-id">—</p></div>
+          <div class="meta-item"><label>Status</label><p id="r-status">—</p></div>
+          <div class="meta-item"><label>Title</label><p id="r-title">—</p></div>
+          <div class="meta-item"><label>Department</label><p id="r-dept">—</p></div>
+          <div class="meta-item"><label>Total Amount</label><p id="r-amount">—</p></div>
+          <div class="meta-item"><label>Description</label><p id="r-desc">—</p></div>
+        </div>
+        <div class="action-row" id="action-row"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Line Items</div>
+        <table>
+          <thead><tr><th>Description</th><th>Category</th><th>Amount</th></tr></thead>
+          <tbody id="items-body"><tr><td colspan="3" style="text-align:center;padding:16px;color:#aaa">No items</td></tr></tbody>
+        </table>
+        <div style="margin-top:14px">
+          <div class="form-row">
+            <div class="form-group"><label>Description</label><input type="text" id="item-desc" placeholder="e.g. Flight ticket"></div>
+            <div class="form-group" style="max-width:120px"><label>Amount</label><input type="number" id="item-amount" placeholder="0.00"></div>
+            <div class="form-group" style="max-width:140px"><label>Category</label>
+              <select id="item-cat">
+                <option>Travel</option><option>Accommodation</option><option>Meals</option>
+                <option>Software</option><option>Events</option><option>Marketing</option><option>Other</option>
+              </select>
+            </div>
+            <div><label>&nbsp;</label><button class="btn btn-outline" onclick="addItem()">Add</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Receipts</div>
+        <div id="receipts-list"></div>
+        <div style="margin-top:12px;border-top:1px solid #eee;padding-top:12px">
+          <div class="form-row">
+            <div class="form-group"><label>Filename</label><input type="text" id="rec-name" placeholder="receipt.txt"></div>
+          </div>
+          <label>Content</label>
+          <textarea id="rec-content" placeholder="Paste receipt text here..."></textarea>
+          <button class="btn btn-outline" style="margin-top:6px" onclick="uploadReceipt()">Upload Receipt</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Reassign Report Owner</div>
+        <p style="font-size:0.85rem;color:#666;margin-bottom:10px">Transfer ownership to another employee by ID.</p>
+        <div class="form-row">
+          <div class="form-group"><label>Employee ID</label><input type="number" id="reassign-id" placeholder="e.g. 2"></div>
+          <div><label>&nbsp;</label><button class="btn btn-outline" onclick="reassign()">Reassign</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="card">
+        <div class="card-title">Review Chat</div>
+        <div class="conn-status" id="ws-status">Connecting...</div>
+        <div class="chat-box" id="chat-box"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-msg" placeholder="Type a message...">
+          <button class="btn btn-primary btn-sm" onclick="sendMsg()">Send</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Load from Cookie</div>
+        <p style="font-size:0.85rem;color:#666;margin-bottom:10px">Loads report using <code>selectedReportId</code> cookie set on page load.</p>
+        <button class="btn btn-outline" onclick="loadFromCookie()">Load Current Report</button>
+        <div id="cookie-out" style="margin-top:8px;font-size:0.82rem;color:#555"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">GraphQL Explorer</div>
+        <textarea id="gql-query" style="min-height:90px;font-family:monospace;font-size:0.82rem" placeholder='{ "query": "{ report(id: 102) { id title status totalAmount department } }" }'></textarea>
+        <button class="btn btn-outline" style="margin-top:6px" onclick="runGql()">Execute</button>
+        <div class="gql-out" id="gql-out">Results appear here...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const reportId = params.get('reportId');
+    let ws;
+
+    document.cookie = 'selectedReportId=' + reportId + '; path=/';
+
+    async function loadReport() {
+      const res = await fetch('/api/reports/' + reportId);
+      if (!res.ok) { document.getElementById('detail-card').innerHTML = '<p style="color:#c0392b">Report not found.</p>'; return; }
+      const r = await res.json();
+      document.getElementById('r-id').innerHTML = '<span class="id-badge">#' + r.id + '</span>';
+      document.getElementById('r-status').innerHTML = '<span class="badge badge-' + r.status + '">' + r.status + '</span>';
+      document.getElementById('r-title').textContent = r.title;
+      document.getElementById('r-dept').textContent = r.department;
+      document.getElementById('r-amount').textContent = '$' + Number(r.total_amount).toFixed(2);
+      document.getElementById('r-desc').textContent = r.description || '—';
+      const ar = document.getElementById('action-row');
+      ar.innerHTML = '';
+      if (r.status === 'draft') {
+        const sb = document.createElement('button');
+        sb.className = 'btn btn-success'; sb.textContent = 'Submit for Approval';
+        sb.onclick = submitReport; ar.appendChild(sb);
+      }
+      const eb = document.createElement('button');
+      eb.className = 'btn btn-outline'; eb.textContent = 'Export CSV';
+      eb.onclick = exportReport; ar.appendChild(eb);
+    }
+
+    async function loadItems() {
+      const res = await fetch('/api/reports/' + reportId + '/items');
+      const items = await res.json();
+      const tbody = document.getElementById('items-body');
+      tbody.innerHTML = items.length
+        ? items.map(i => `<tr><td>${i.description}</td><td>${i.category}</td><td>$${Number(i.amount).toFixed(2)}</td></tr>`).join('')
+        : '<tr><td colspan="3" style="text-align:center;padding:16px;color:#aaa">No items</td></tr>';
+    }
+
+    async function loadReceipts() {
+      const res = await fetch('/api/reports/' + reportId + '/receipts');
+      const receipts = await res.json();
+      const el = document.getElementById('receipts-list');
+      el.innerHTML = receipts.length
+        ? receipts.map(r => `<div class="receipt-row"><span>📄 ${r.filename}</span><a href="/api/receipts/${r.id}/download" class="btn btn-outline btn-sm">Download</a></div>`).join('')
+        : '<p style="font-size:0.85rem;color:#aaa;padding:8px 0">No receipts uploaded.</p>';
+    }
+
+    async function addItem() {
+      const description = document.getElementById('item-desc').value.trim();
+      const amount = document.getElementById('item-amount').value;
+      const category = document.getElementById('item-cat').value;
+      if (!description || !amount) return;
+      await fetch('/api/reports/' + reportId + '/items', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description, amount, category })
+      });
+      document.getElementById('item-desc').value = '';
+      document.getElementById('item-amount').value = '';
+      loadItems(); loadReport();
+    }
+
+    async function uploadReceipt() {
+      const filename = document.getElementById('rec-name').value.trim();
+      const content = document.getElementById('rec-content').value.trim();
+      if (!filename || !content) return;
+      await fetch('/api/reports/' + reportId + '/receipts', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, content })
+      });
+      document.getElementById('rec-name').value = '';
+      document.getElementById('rec-content').value = '';
+      loadReceipts();
+    }
+
+    async function reassign() {
+      const employeeId = document.getElementById('reassign-id').value;
+      if (!employeeId) return;
+      await fetch('/api/reports/' + reportId + '/reassign', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employeeId })
+      });
+      loadReport();
+    }
+
+    async function submitReport() {
+      await fetch('/api/reports/' + reportId + '/submit', { method: 'POST' });
+      loadReport();
+    }
+
+    function exportReport() { window.open('/api/reports/' + reportId + '/export'); }
+
+    async function loadFromCookie() {
+      const res = await fetch('/api/reports/current');
+      const data = await res.json();
+      document.getElementById('cookie-out').textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function runGql() {
+      const raw = document.getElementById('gql-query').value.trim();
+      let body;
+      try { body = JSON.parse(raw); } catch { body = { query: raw }; }
+      const res = await fetch('/graphql', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      document.getElementById('gql-out').textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    function connectWs() {
+      ws = new WebSocket('ws://' + location.host);
+      ws.onopen = () => {
+        document.getElementById('ws-status').textContent = 'Connected';
+        document.getElementById('ws-status').classList.add('connected');
+        ws.send(JSON.stringify({ action: 'join', reportId: parseInt(reportId) }));
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        const box = document.getElementById('chat-box');
+        if (msg.type === 'history') {
+          box.innerHTML = '';
+          msg.comments.forEach(c => appendMsg(c.username, c.message, false));
+        } else if (msg.type === 'comment') {
+          appendMsg(msg.username, msg.message, false);
+        } else if (msg.type === 'system') {
+          const d = document.createElement('div');
+          d.className = 'chat-msg'; d.innerHTML = '<span class="sys">' + msg.text + '</span>';
+          box.appendChild(d); box.scrollTop = box.scrollHeight;
+        }
+      };
+      ws.onclose = () => {
+        document.getElementById('ws-status').textContent = 'Disconnected';
+        document.getElementById('ws-status').classList.remove('connected');
+      };
+    }
+
+    function appendMsg(who, text, own) {
+      const box = document.getElementById('chat-box');
+      const d = document.createElement('div'); d.className = 'chat-msg';
+      d.innerHTML = '<span class="who">' + who + ':</span> ' + text;
+      box.appendChild(d); box.scrollTop = box.scrollHeight;
+    }
+
+    function sendMsg() {
+      const input = document.getElementById('chat-msg');
+      const message = input.value.trim();
+      if (!message || !ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ action: 'comment', message }));
+      input.value = '';
+    }
+
+    document.getElementById('chat-msg').addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+
+    async function logout() {
+      await fetch('/auth/logout', { method: 'POST' });
+      window.location.href = 'index.html';
+    }
+
+    if (!reportId) { window.location.href = 'dashboard.html'; } else {
+      loadReport(); loadItems(); loadReceipts(); connectWs();
+    }
+  </script>
+</body>
+</html>
